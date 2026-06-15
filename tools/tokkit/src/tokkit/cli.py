@@ -40,6 +40,7 @@ from .pricing import (
 from .proxy import ProxyConfig, serve_proxy
 from .scan_planner import ACTIVE_SCAN_LOOKBACK_DAYS, recent_active_targets, record_scan_plan_result, resolve_scan_plan
 from .utils import DEFAULT_DB_PATH, default_augment_capture_path, default_db_path, default_log_dir, default_report_dir, format_float, format_int, get_timezone, parse_timestamp, resolve_app_home, today_string
+from .waste import analyze_waste, render_waste_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -265,6 +266,10 @@ def build_parser() -> argparse.ArgumentParser:
     proxy_cmd.add_argument("--upstream-base-url", required=True)
     proxy_cmd.add_argument("--app-name", default="kaku")
 
+    waste_cmd = subparsers.add_parser("waste", help="Analyze token waste and suggest savings.")
+    waste_cmd.add_argument("--last", type=int, default=7, help="Number of days to include.")
+    waste_cmd.add_argument("--json", action="store_true")
+
     return parser
 
 
@@ -467,6 +472,11 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "doctor":
             print(render_doctor_report(conn, args.db, tz, json_mode=args.json))
+            return 0
+
+        if args.command == "waste":
+            report = analyze_waste(conn, args.last, tz)
+            print(render_waste_report(report, json_mode=args.json))
             return 0
 
         parser.error(f"unsupported command: {args.command}")
